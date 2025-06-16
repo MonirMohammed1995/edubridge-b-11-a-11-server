@@ -32,11 +32,11 @@ async function run() {
     // 👉 POST: Add a new tutor
     app.post('/tutors', async (req, res) => {
       const tutorData = req.body;
+      tutorData.review = 0;
       try {
         const result = await tutorCollection.insertOne(tutorData);
         res.send({ success: true, message: 'Tutor added', insertedId: result.insertedId });
       } catch (error) {
-        console.error('❌ Insert Tutor Error:', error);
         res.status(500).send({ success: false, error: 'Failed to add tutor' });
       }
     });
@@ -47,7 +47,6 @@ async function run() {
         const tutors = await tutorCollection.find().toArray();
         res.send(tutors);
       } catch (error) {
-        console.error('❌ Fetch Tutors Error:', error);
         res.status(500).send({ success: false, error: 'Failed to fetch tutors' });
       }
     });
@@ -63,24 +62,91 @@ async function run() {
           res.status(404).send({ success: false, error: 'Tutor not found' });
         }
       } catch (error) {
-        console.error('❌ Fetch Single Tutor Error:', error);
         res.status(500).send({ success: false, error: 'Failed to fetch tutor' });
+      }
+    });
+
+    // 👉 PATCH: Increase Review Count
+    app.patch('/tutors/review/:id', async (req, res) => {
+      const tutorId = req.params.id;
+      try {
+        const result = await tutorCollection.updateOne(
+          { _id: new ObjectId(tutorId) },
+          { $inc: { review: 1 } }
+        );
+        if (result.modifiedCount > 0) {
+          res.send({ success: true, message: 'Review count updated' });
+        } else {
+          res.status(404).send({ success: false, message: 'Tutor not found or unchanged' });
+        }
+      } catch (error) {
+        res.status(500).send({ success: false, error: 'Failed to update review' });
       }
     });
 
     // 👉 POST: Book a Tutor
     app.post('/bookings', async (req, res) => {
-      const booking = req.body;
+      const booking = {
+        ...req.body,
+        reviewed: false // 👈 Add reviewed flag
+      };
       try {
         const result = await bookingCollection.insertOne(booking);
         res.send({ success: true, message: 'Booking successful', insertedId: result.insertedId });
       } catch (error) {
-        console.error('❌ Booking Error:', error);
         res.status(500).send({ success: false, error: 'Failed to book tutor' });
       }
     });
 
-    // ✅ Ping to test connection
+    // 👉 GET: All Bookings for Specific User
+    app.get('/bookings/:email', async (req, res) => {
+      const email = req.params.email;
+      try {
+        const bookings = await bookingCollection.find({ email }).toArray();
+        res.send(bookings);
+      } catch (error) {
+        res.status(500).send({ success: false, error: 'Failed to fetch bookings' });
+      }
+    });
+
+    // 👉 PATCH: Mark booking as reviewed
+    app.patch('/bookings/reviewed/:id', async (req, res) => {
+      const id = req.params.id;
+      try {
+        const result = await bookingCollection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: { reviewed: true } }
+        );
+        if (result.modifiedCount > 0) {
+          res.send({ success: true, message: 'Booking marked as reviewed' });
+        } else {
+          res.status(404).send({ success: false, message: 'Booking not found or already reviewed' });
+        }
+      } catch (error) {
+        res.status(500).send({ success: false, error: 'Failed to update booking review status' });
+      }
+    });
+
+    // 👉 GET: Language Categories (Static)
+    app.get('/categories', (req, res) => {
+      const categories = [
+        { title: "English", icon: "FaLanguage", path: "english" },
+        { title: "Spanish", icon: "GiTalk", path: "spanish" },
+        { title: "French", icon: "SiGoogletranslate", path: "french" },
+        { title: "German", icon: "FaGlobe", path: "german" },
+        { title: "Chinese", icon: "TbLanguageHiragana", path: "chinese" },
+        { title: "Arabic", icon: "GiEgyptianProfile", path: "arabic" },
+        { title: "Japanese", icon: "TbLanguageHiragana", path: "japanese" },
+        { title: "Hindi", icon: "GiIndiaGate", path: "hindi" },
+        { title: "Bengali", icon: "MdOutlineLanguage", path: "bengali" },
+        { title: "Korean", icon: "MdTranslate", path: "korean" },
+        { title: "Italian", icon: "FaLanguage", path: "italian" },
+        { title: "Russian", icon: "TbWorld", path: "russian" },
+      ];
+      res.send(categories);
+    });
+
+    // ✅ Ping Test
     await client.db("admin").command({ ping: 1 });
     console.log("✅ Connected to MongoDB successfully");
   } catch (err) {
@@ -90,12 +156,12 @@ async function run() {
 
 run().catch(console.dir);
 
-// ✅ Base Route
+// ✅ Root Route
 app.get('/', (req, res) => {
   res.send('🌐 Online Tutor Booking API is running!');
 });
 
-// ✅ Server Listen
+// ✅ Start Server
 app.listen(port, () => {
   console.log(`🚀 Server is listening on port ${port}`);
 });
