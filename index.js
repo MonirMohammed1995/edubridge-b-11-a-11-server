@@ -19,7 +19,7 @@ const client = new MongoClient(uri, {
     version: ServerApiVersion.v1,
     strict: true,
     deprecationErrors: true,
-  }
+  },
 });
 
 // ✅ Main Server Logic
@@ -31,12 +31,11 @@ async function run() {
 
     // 👉 POST: Add a new tutor
     app.post('/tutors', async (req, res) => {
-      const tutorData = req.body;
-      tutorData.review = 0;
+      const tutorData = { ...req.body, review: 0 };
       try {
         const result = await tutorCollection.insertOne(tutorData);
         res.send({ success: true, message: 'Tutor added', insertedId: result.insertedId });
-      } catch (error) {
+      } catch {
         res.status(500).send({ success: false, error: 'Failed to add tutor' });
       }
     });
@@ -46,7 +45,7 @@ async function run() {
       try {
         const tutors = await tutorCollection.find().toArray();
         res.send(tutors);
-      } catch (error) {
+      } catch {
         res.status(500).send({ success: false, error: 'Failed to fetch tutors' });
       }
     });
@@ -56,12 +55,9 @@ async function run() {
       const id = req.params.id;
       try {
         const tutor = await tutorCollection.findOne({ _id: new ObjectId(id) });
-        if (tutor) {
-          res.send(tutor);
-        } else {
-          res.status(404).send({ success: false, error: 'Tutor not found' });
-        }
-      } catch (error) {
+        tutor ? res.send(tutor)
+              : res.status(404).send({ success: false, error: 'Tutor not found' });
+      } catch {
         res.status(500).send({ success: false, error: 'Failed to fetch tutor' });
       }
     });
@@ -74,26 +70,21 @@ async function run() {
           { _id: new ObjectId(tutorId) },
           { $inc: { review: 1 } }
         );
-        if (result.modifiedCount > 0) {
-          res.send({ success: true, message: 'Review count updated' });
-        } else {
-          res.status(404).send({ success: false, message: 'Tutor not found or unchanged' });
-        }
-      } catch (error) {
+        result.modifiedCount > 0
+          ? res.send({ success: true, message: 'Review count updated' })
+          : res.status(404).send({ success: false, message: 'Tutor not found or unchanged' });
+      } catch {
         res.status(500).send({ success: false, error: 'Failed to update review' });
       }
     });
 
     // 👉 POST: Book a Tutor
     app.post('/bookings', async (req, res) => {
-      const booking = {
-        ...req.body,
-        reviewed: false // 👈 Add reviewed flag
-      };
+      const booking = { ...req.body, reviewed: false };
       try {
         const result = await bookingCollection.insertOne(booking);
         res.send({ success: true, message: 'Booking successful', insertedId: result.insertedId });
-      } catch (error) {
+      } catch {
         res.status(500).send({ success: false, error: 'Failed to book tutor' });
       }
     });
@@ -104,7 +95,7 @@ async function run() {
       try {
         const bookings = await bookingCollection.find({ email }).toArray();
         res.send(bookings);
-      } catch (error) {
+      } catch {
         res.status(500).send({ success: false, error: 'Failed to fetch bookings' });
       }
     });
@@ -117,40 +108,39 @@ async function run() {
           { _id: new ObjectId(id) },
           { $set: { reviewed: true } }
         );
-        if (result.modifiedCount > 0) {
-          res.send({ success: true, message: 'Booking marked as reviewed' });
-        } else {
-          res.status(404).send({ success: false, message: 'Booking not found or already reviewed' });
-        }
-      } catch (error) {
+        result.modifiedCount > 0
+          ? res.send({ success: true, message: 'Booking marked as reviewed' })
+          : res.status(404).send({ success: false, message: 'Booking not found or already reviewed' });
+      } catch {
         res.status(500).send({ success: false, error: 'Failed to update booking review status' });
       }
     });
 
-    // 👉 GET: Language Categories (Static)
+    // 👉 GET: Language Categories
+    const languageCategories = [
+      { title: "English", path: "english", icon: "FaLanguage" },
+      { title: "Spanish", path: "spanish", icon: "GiTalk" },
+      { title: "French", path: "french", icon: "SiGoogletranslate" },
+      { title: "Arabic", path: "arabic", icon: "GiEgyptianProfile" },
+      { title: "Hindi", path: "hindi", icon: "GiIndiaGate" },
+      { title: "Chinese", path: "chinese", icon: "TbLanguageHiragana" },
+      { title: "German", path: "german", icon: "FaGlobe" },
+      { title: "Japanese", path: "japanese", icon: "TbWorld" },
+      { title: "Russian", path: "russian", icon: "MdOutlineLanguage" },
+      { title: "Bengali", path: "bengali", icon: "MdTranslate" },
+      { title: "Italian", path: "italian", icon: "FaLanguage" },
+      { title: "Korean", path: "korean", icon: "TbLanguageHiragana" },
+    ];
+
     app.get('/categories', (req, res) => {
-      const categories = [
-        { title: "English", icon: "FaLanguage", path: "english" },
-        { title: "Spanish", icon: "GiTalk", path: "spanish" },
-        { title: "French", icon: "SiGoogletranslate", path: "french" },
-        { title: "German", icon: "FaGlobe", path: "german" },
-        { title: "Chinese", icon: "TbLanguageHiragana", path: "chinese" },
-        { title: "Arabic", icon: "GiEgyptianProfile", path: "arabic" },
-        { title: "Japanese", icon: "TbLanguageHiragana", path: "japanese" },
-        { title: "Hindi", icon: "GiIndiaGate", path: "hindi" },
-        { title: "Bengali", icon: "MdOutlineLanguage", path: "bengali" },
-        { title: "Korean", icon: "MdTranslate", path: "korean" },
-        { title: "Italian", icon: "FaLanguage", path: "italian" },
-        { title: "Russian", icon: "TbWorld", path: "russian" },
-      ];
-      res.send(categories);
+      res.send(languageCategories);
     });
 
-    // ✅ Ping Test
+    // ✅ Test DB Connection
     await client.db("admin").command({ ping: 1 });
     console.log("✅ Connected to MongoDB successfully");
   } catch (err) {
-    console.error('❌ MongoDB Connection Failed:', err);
+    console.error("❌ MongoDB Connection Failed:", err);
   }
 }
 
