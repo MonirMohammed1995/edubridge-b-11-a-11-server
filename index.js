@@ -180,8 +180,6 @@ async function run() {
       }
     });
 
-    // ---------- CATEGORY ROUTE ----------
-
     const languageCategories = [
       { title: "English", path: "english", icon: "FaLanguage" },
       { title: "Spanish", path: "spanish", icon: "GiTalk" },
