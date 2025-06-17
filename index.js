@@ -23,7 +23,7 @@ const client = new MongoClient(uri, {
 
 async function run() {
   try {
-    await client.connect();
+    // await client.connect();
     console.log('✅ Connected to MongoDB successfully');
 
     const db = client.db('tutorsDB');
@@ -200,7 +200,7 @@ async function run() {
     app.get('/categories', (req, res) => res.send(languageCategories));
 
   } catch (err) {
-    console.error("❌ MongoDB Connection Failed:", err);
+    console.error("MongoDB Connection Failed:", err);
     process.exit(1);
   }
 }
@@ -209,10 +209,10 @@ run().catch(console.dir);
 
 // Root Endpoint
 app.get('/', (req, res) => {
-  res.send('🌐 Online Tutor Booking API is running!');
+  res.send('Online Tutor Booking API is running!');
 });
 
 // Start Server
 app.listen(port, () => {
-  console.log(`🚀 Server is listening on port ${port}`);
+  console.log(`Server is listening on port ${port}`);
 });
